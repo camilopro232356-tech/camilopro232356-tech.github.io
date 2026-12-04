@@ -509,10 +509,10 @@ $('#exp').onclick = () => run(true);
 
 // ---------- AI generation (fal.ai queue API) ----------
 $('#key').value = store.get('falkey') || '';
-$('#engine').value = store.get('engine') || 'puter';
+$('#engine').value = store.get('engine2') || 'free';
 const engNote = () => { const e = $('#engine').value; $('#puterBox').style.display = e === 'puter' ? '' : 'none';
   $('#engineNote').textContent = e === 'free' ? 'Gratis: crea una imagen realista por escena y la anima. Tarda unos 20 segundos por escena.' : e === 'puter' ? 'Crea un video real por escena: las personas se mueven y hablan con gestos. La primera vez te pide entrar o crear una cuenta gratis en Puter. Cada video usa créditos de tu cuenta de Puter.' : 'Kling: crea un video de verdad por escena. Pega tu clave de fal.ai abajo; se cobra por segundo.'; };
-$('#engine').onchange = () => { store.set('engine', $('#engine').value); engNote(); }; engNote();
+$('#engine').onchange = () => { store.set('engine2', $('#engine').value); engNote(); }; engNote();
 $('#key').oninput = e => store.set('falkey', e.target.value.trim());
 async function genFree(s, el){
   const st = el.querySelector('[data-st]'), btn = el.querySelector('[data-a=gen]');
@@ -562,7 +562,8 @@ async function genPuter(s, el){
     return true;
   } catch(err){
     const m = String(err && (err.message || err.error || err.code || err));
-    st.textContent = /insufficient|funds|credit/i.test(m) ? 'Se acabaron los créditos de Puter. Recarga en puter.com o usa el motor Gratis.' : 'No se pudo crear el video: ' + m.slice(0, 140);
+    if (/insufficient|funds|credit|balance/i.test(m)){ $('#engine').value = 'free'; store.set('engine2', 'free'); engNote(); }
+    st.textContent = /insufficient|funds|credit|balance/i.test(m) ? 'Tu cuenta de Puter no tiene saldo. Cambié al motor Gratis para que no vuelva a salir ese aviso.' : 'No se pudo crear el video: ' + m.slice(0, 140);
     btn.disabled = false; return false;
   }
 }
