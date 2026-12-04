@@ -38,8 +38,8 @@ jobs:
           fi
           mkdir -p /tmp/twa && cp estudio-anuncios/android/twa-manifest.json /tmp/twa/ && cp "$KS" /tmp/twa/estudio.keystore
           cd /tmp/twa
-          (yes "" | bubblewrap update --skipVersionUpgrade 2>&1 | tee /tmp/build.log) || true
-          yes "" | bubblewrap build --skipPwaValidation 2>&1 | tee -a /tmp/build.log
+          (bubblewrap update --skipVersionUpgrade < /dev/null 2>&1 | tee /tmp/build.log) || true
+          bubblewrap build --skipPwaValidation < /dev/null 2>&1 | tee -a /tmp/build.log
           ls -la /tmp/twa
       - name: Publicar APK y assetlinks
         run: |
