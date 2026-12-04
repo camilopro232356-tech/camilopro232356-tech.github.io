@@ -132,7 +132,16 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
   </div>
 
   <div class="card">
-    <h2>4. IA para crear escenas (Kling por fal.ai)</h2>
+    <h2>4. IA para crear escenas</h2>
+    <label for="engine">Motor de IA</label>
+    <select id="engine">
+      <option value="free">Gratis · imágenes realistas con IA, animadas (sin clave)</option>
+      <option value="kling">Kling · video con movimiento real (necesita clave de fal.ai)</option>
+    </select>
+    <small id="engineNote">Gratis: crea una imagen realista por escena y la anima. Tarda unos 20 segundos por escena.</small>
+    <div class="row" style="margin-top:10px"><button id="genAll" class="ok">Generar TODAS las escenas con IA</button><span id="genAllSt" class="mute"></span></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
+    <b style="font-size:13px">Solo para Kling:</b>
     <small>Opcional. Necesitas una clave de <a href="https://fal.ai/dashboard/keys" style="color:var(--yel)">fal.ai</a> con saldo. Se cobra por segundo de video generado. La clave queda guardada solo en este navegador.</small>
     <label for="key">Clave de fal.ai</label><input id="key" type="password" placeholder="pega aquí tu clave" autocomplete="off">
     <label for="model">Modelo</label>
@@ -150,7 +159,6 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
     <div id="charPrev" class="row" style="margin-top:6px"></div>
     <small>El personaje aparece igual en todas las escenas (Kling 3.0). Usa fotos de alguien que te dio permiso. Sin foto de escena ni personaje, la app crea la toma solo con el texto.</small>
     <small>Para que el celular salga igual al real, sube una foto del producto o de la persona en la escena antes de generar.</small>
-    <div class="row" style="margin-top:10px"><button id="genAll" class="ok">Generar TODAS las escenas con IA</button><span id="genAllSt" class="mute"></span></div>
   </div>
 </section>
 
@@ -232,7 +240,7 @@ function renderList(){
       <label style="margin:0"><input type="checkbox" data-f="logo" style="width:auto" ${s.logo?'checked':''}> Logo</label>
       <label style="margin:0"><input type="checkbox" data-f="badge" style="width:auto" ${s.badge?'checked':''}> WhatsApp</label>
     </div>
-    <details><summary>Crear esta toma con IA</summary>
+    <details><summary>✨ Crear esta toma con IA</summary>
       <label>Describe la escena (en inglés funciona mejor)</label><textarea data-f="prompt">${esc(s.prompt)}</textarea>
       <label>Foto de referencia (producto o persona)</label><input type="file" data-f="ref" accept="image/*">
       <div class="row" style="margin-top:8px"><button class="ok" data-a="gen">Generar con IA</button><span class="mute" data-st></span></div>
@@ -475,7 +483,8 @@ $('#genAll').onclick = async () => {
     st.textContent = `Escena ${i+1} de ${scenes.length}…`;
     const el = document.querySelectorAll('.scene')[i]; if (!el) continue;
     el.querySelector('details').open = true;
-    await generate(scenes[i], el);
+    const ok = await generate(scenes[i], el);
+    if ($('#engine').value === 'free' && i < scenes.length - 1){ for (let k = 16; k > 0; k--){ st.textContent = `Escena ${i+1} lista${ok === false ? ' (con error)' : ''}. Siguiente en ${k} s…`; await new Promise(z => setTimeout(z, 1000)); } }
   }
   st.textContent = 'Listo. Revisa la vista previa y exporta.'; b.disabled = false;
 };
@@ -483,8 +492,34 @@ $('#exp').onclick = () => run(true);
 
 // ---------- AI generation (fal.ai queue API) ----------
 $('#key').value = store.get('falkey') || '';
+$('#engine').value = store.get('engine') || 'free';
+const engNote = () => $('#engineNote').textContent = $('#engine').value === 'free' ? 'Gratis: crea una imagen realista por escena y la anima. Tarda unos 20 segundos por escena.' : 'Kling: crea un video de verdad por escena. Pega tu clave de fal.ai abajo; se cobra por segundo.';
+$('#engine').onchange = () => { store.set('engine', $('#engine').value); engNote(); }; engNote();
 $('#key').oninput = e => store.set('falkey', e.target.value.trim());
+async function genFree(s, el){
+  const st = el.querySelector('[data-st]'), btn = el.querySelector('[data-a=gen]');
+  if (!s.prompt.trim()){ st.textContent = 'Escribe la descripción de la escena.'; return false; }
+  btn.disabled = true;
+  const prompt = s.prompt.replace(/vertical 9:16,?/gi, '') + ', photorealistic, cinematic lighting, sharp focus, high detail, no text, no watermark';
+  for (let attempt = 1; attempt <= 3; attempt++){
+    try {
+      st.textContent = attempt === 1 ? 'La IA está creando la imagen… (unos 20 s)' : `Reintentando (${attempt}/3)…`;
+      const seed = Math.floor(Math.random() * 1e6);
+      const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) + `?width=1080&height=1920&model=flux&nologo=true&seed=${seed}`;
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 90000);
+      const r = await fetch(url, { signal: ctl.signal }); clearTimeout(tm);
+      if (!r.ok) throw new Error('servidor ' + r.status);
+      const blob = await r.blob(); if (!blob.type.startsWith('image')) throw new Error('respuesta no válida');
+      const keep = s.dur, mv = s.move; await setMedia(s, blob, false); s.dur = keep; s.move = (mv === 'studio' ? 'in' : mv); renderList(); drawStill();
+      return true;
+    } catch(err){
+      if (attempt === 3){ st.textContent = 'No se pudo crear la imagen (' + err.message + '). Revisa el internet e intenta otra vez.'; btn.disabled = false; return false; }
+      await new Promise(z => setTimeout(z, 16000));
+    }
+  }
+}
 async function generate(s, el){
+  if ($('#engine').value === 'free') return genFree(s, el);
   const st = el.querySelector('[data-st]'), btn = el.querySelector('[data-a=gen]');
   const key = $('#key').value.trim(); let [endpoint, fam] = $('#model').value.split('|');
   if (!key){ st.textContent = 'Primero pega tu clave de fal.ai en la sección 4.'; return; }
@@ -521,8 +556,8 @@ async function generate(s, el){
     const vurl = res.video && res.video.url; if (!vurl) throw new Error('respuesta sin video');
     st.textContent = 'Descargando la toma…';
     const keep = s.dur; const blob = await (await fetch(vurl)).blob(); await setMedia(s, blob, true); s.dur = keep; renderList();
-    if (audio) $('#clipAudio').checked = true;
-  } catch(err){ st.textContent = 'Error: ' + err.message; btn.disabled = false; }
+    if (audio) $('#clipAudio').checked = true; return true;
+  } catch(err){ st.textContent = 'Error: ' + err.message; btn.disabled = false; return false; }
 }
 $('#charF').onchange = async e => {
   CHAR = []; for (const f of [...e.target.files].slice(0, 3)) CHAR.push(await toDataURL(f));
