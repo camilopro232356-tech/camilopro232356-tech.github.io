@@ -20,10 +20,10 @@ Building the Android App...
 	- Generated Android APK at ./app-release-signed.apk
 	- Generated Android App Bundle at ./app-release-bundle.aab
 + cp /tmp/twa/app-release-signed.apk estudio-anuncios/EstudioDeAnuncios.apk
+++ awk '{print $2}'
 ++ keytool -list -v -keystore estudio-anuncios/android/estudio.keystore -alias estudio -storepass estudio2026
 ++ grep SHA256:
 ++ head -1
-++ awk '{print $2}'
 + FP=CB:09:90:ED:29:5D:33:04:BD:8C:4C:35:3B:61:7B:F8:C8:68:75:EA:3D:61:6B:72:C1:58:28:53:5B:21:9D:C8
 + jq --arg fp CB:09:90:ED:29:5D:33:04:BD:8C:4C:35:3B:61:7B:F8:C8:68:75:EA:3D:61:6B:72:C1:58:28:53:5B:21:9D:C8 '[.[] | select(.target.package_name != "io.github.camilopro.estudioanuncios")] + [{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"io.github.camilopro.estudioanuncios","sha256_cert_fingerprints":[$fp]}}]' .well-known/assetlinks.json
 + mv /tmp/al.json .well-known/assetlinks.json
