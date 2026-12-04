@@ -72,7 +72,9 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
       <div><label for="aExtra">Garantía u oferta</label><input id="aExtra" value="Original y con garantía"></div>
     </div>
     <label for="aPhoto">Foto del producto</label><input type="file" id="aPhoto" accept="image/*">
-    <div class="row" style="margin-top:10px"><button id="aBuild" class="pri">Crear anuncio con voz</button><span id="aSt" class="mute"></span></div>
+    <div class="row" style="margin-top:10px"><button id="aBuild" class="pri">Crear anuncio con voz</button><button id="aAuto" class="ok">🎬 Video completo automático</button></div>
+    <span id="aSt" class="mute"></span>
+    <small style="display:block">"Video completo automático" arma el anuncio, crea la voz, genera todas las escenas con la IA elegida en la sección 4 y exporta el video. Solo espera y descarga.</small>
   </div>
 
   <div class="card">
@@ -135,9 +137,19 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
     <h2>4. IA para crear escenas</h2>
     <label for="engine">Motor de IA</label>
     <select id="engine">
-      <option value="free">Gratis · imágenes realistas con IA, animadas (sin clave)</option>
-      <option value="kling">Kling · video con movimiento real (necesita clave de fal.ai)</option>
+      <option value="puter">🎬 Video con personas que se mueven (Kling, Seedance, Veo) · inicia sesión en Puter</option>
+      <option value="free">Gratis · imágenes realistas con IA, animadas (sin cuenta)</option>
+      <option value="kling">Kling por fal.ai · video (con clave de fal.ai)</option>
     </select>
+    <div id="puterBox" class="grid2">
+      <div><label for="pModel">Modelo de video</label><select id="pModel">
+        <option value="seedance-2-0">Seedance 2.0 · personas realistas (recomendado)</option>
+        <option value="kling-4.0-flash">Kling 4.0 Flash · rápido</option>
+        <option value="kling-4.0">Kling 4.0 · máxima calidad</option>
+        <option value="google/veo-3.1-lite">Google Veo 3.1 Lite</option>
+      </select></div>
+      <div><label style="margin-top:34px"><input type="checkbox" id="pTest" style="width:auto"> Modo prueba (video de muestra, no gasta)</label></div>
+    </div>
     <small id="engineNote">Gratis: crea una imagen realista por escena y la anima. Tarda unos 20 segundos por escena.</small>
     <div class="row" style="margin-top:10px"><button id="genAll" class="ok">Generar TODAS las escenas con IA</button><span id="genAllSt" class="mute"></span></div>
     <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
@@ -492,8 +504,9 @@ $('#exp').onclick = () => run(true);
 
 // ---------- AI generation (fal.ai queue API) ----------
 $('#key').value = store.get('falkey') || '';
-$('#engine').value = store.get('engine') || 'free';
-const engNote = () => $('#engineNote').textContent = $('#engine').value === 'free' ? 'Gratis: crea una imagen realista por escena y la anima. Tarda unos 20 segundos por escena.' : 'Kling: crea un video de verdad por escena. Pega tu clave de fal.ai abajo; se cobra por segundo.';
+$('#engine').value = store.get('engine') || 'puter';
+const engNote = () => { const e = $('#engine').value; $('#puterBox').style.display = e === 'puter' ? '' : 'none';
+  $('#engineNote').textContent = e === 'free' ? 'Gratis: crea una imagen realista por escena y la anima. Tarda unos 20 segundos por escena.' : e === 'puter' ? 'Crea un video real por escena: las personas se mueven y hablan con gestos. La primera vez te pide entrar o crear una cuenta gratis en Puter. Cada video usa créditos de tu cuenta de Puter.' : 'Kling: crea un video de verdad por escena. Pega tu clave de fal.ai abajo; se cobra por segundo.'; };
 $('#engine').onchange = () => { store.set('engine', $('#engine').value); engNote(); }; engNote();
 $('#key').oninput = e => store.set('falkey', e.target.value.trim());
 async function genFree(s, el){
@@ -518,7 +531,37 @@ async function genFree(s, el){
     }
   }
 }
+let puterLoading = null;
+function loadPuter(){ if (window.puter) return Promise.resolve(window.puter); if (!puterLoading) puterLoading = new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = 'https://js.puter.com/v2/'; sc.onload = () => ok(window.puter); sc.onerror = () => bad(new Error('no se pudo cargar Puter; revisa el internet')); document.head.appendChild(sc); }); return puterLoading; }
+async function genPuter(s, el){
+  const st = el.querySelector('[data-st]'), btn = el.querySelector('[data-a=gen]');
+  if (!s.prompt.trim()){ st.textContent = 'Escribe la descripción de la escena.'; return false; }
+  btn.disabled = true;
+  try {
+    st.textContent = 'Conectando con la IA de video…';
+    const P = await loadPuter();
+    if (P.auth && P.auth.isSignedIn && !P.auth.isSignedIn()){ st.textContent = 'Inicia sesión en Puter (ventana nueva)…'; await P.auth.signIn(); }
+    const model = $('#pModel').value, ref = s.ref || CHAR[0] || null;
+    const opts = { model, seconds: 5, width: 720, height: 1280, size: '720x1280' };
+    if (ref) opts.input_reference = ref;
+    if ($('#pTest').checked) opts.test_mode = true;
+    let n = 0; const tick = setInterval(() => { n++; st.textContent = `La IA está grabando la escena… ${n} s (puede tardar 1 a 3 minutos)`; }, 1000);
+    let v; try { v = await P.ai.txt2vid(s.prompt, opts); } finally { clearInterval(tick); }
+    const src = v && (v.src || String(v)); if (!src) throw new Error('la IA no devolvió video');
+    st.textContent = 'Trayendo el video a la app…';
+    let blob;
+    try { blob = await (await fetch(src)).blob(); } catch(e){ blob = null; }
+    if (!blob || !blob.size){ st.innerHTML = 'El video se creó pero no se pudo traer automáticamente. <a style="color:#ffcc00" href="' + esc(src) + '" target="_blank" rel="noopener">Ábrelo, descárgalo</a> y súbelo en "Toma".'; btn.disabled = false; return false; }
+    const keep = s.dur; await setMedia(s, blob, true); s.dur = keep; renderList(); drawStill();
+    return true;
+  } catch(err){
+    const m = String(err && (err.message || err.error || err.code || err));
+    st.textContent = /insufficient|funds|credit/i.test(m) ? 'Se acabaron los créditos de Puter. Recarga en puter.com o usa el motor Gratis.' : 'No se pudo crear el video: ' + m.slice(0, 140);
+    btn.disabled = false; return false;
+  }
+}
 async function generate(s, el){
+  if ($('#engine').value === 'puter') return genPuter(s, el);
   if ($('#engine').value === 'free') return genFree(s, el);
   const st = el.querySelector('[data-st]'), btn = el.querySelector('[data-a=gen]');
   const key = $('#key').value.trim(); let [endpoint, fam] = $('#model').value.split('|');
@@ -595,11 +638,11 @@ $('#vGen').onclick = async () => { const b = $('#vGen'); b.disabled = true; try 
 const tidy = t => t.trim().replace(/\s+/g, ' ').replace(/[.]+$/, '');
 const cap1 = t => t ? t[0].toUpperCase() + t.slice(1) : t;
 const shortTag = t => tidy(t).toUpperCase().split(' ').slice(0, 3).join(' ');
-$('#aBuild').onclick = async () => {
+async function buildAd(){
   const say = m => $('#aSt').textContent = m;
   const prod = tidy($('#aProd').value), price = tidy($('#aPrice').value), extra = tidy($('#aExtra').value);
   const feats = ['#aF1', '#aF2', '#aF3'].map(id => tidy($(id).value)).filter(Boolean);
-  if (!prod){ say('Escribe el nombre del producto.'); return; }
+  if (!prod){ say('Escribe el nombre del producto.'); return false; }
   const shop = cap1(($('#b1').value + $('#b2').value).toLowerCase());
   const list = [{ cap: `¡Mira lo que llegó a ${shop}: ${prod}!`, logo: true, move: 'studio', prompt: `Excited young person in a modern cellphone store showing a ${prod} to the camera, vertical 9:16, realistic, handheld` }];
   feats.forEach((f, i) => list.push({ cap: cap1(f) + '.', tag: shortTag(f), tagColor: i === 0 ? 'blue' : 'yellow', move: 'studio', prompt: `Close-up of a ${prod} showing ${f}, cinematic product shot, soft light, vertical 9:16` }));
@@ -608,10 +651,23 @@ $('#aBuild').onclick = async () => {
   list.push({ cap: `Escríbenos al WhatsApp, y te lo llevamos a domicilio.`, badge: true, move: 'in', prompt: `Delivery rider hands a phone box to a smiling customer at the door, vertical 9:16, realistic` });
   scenes = list.map(o => newScene({ dur: 3, ...o }));
   const f = $('#aPhoto').files[0];
-  if (f) for (const s of scenes){ const mv = s.move; await setMedia(s, f, false); s.move = mv; }
+  if (f){ const ref = await toDataURL(f); for (const s of scenes){ const mv = s.move; await setMedia(s, f, false); s.move = mv; if (!s.badge) s.ref = ref; } }
   voiceBlob = null; musicBlob = null; if ($('#musicLib').value === 'tpl') $('#musicLib').value = 'energetico';
   renderList(); drawStill();
   try { await genVoices(say); } catch(e){ say('Anuncio armado. La voz no se pudo crear (' + e.message + '); revisa tu conexión y toca "Crear voz de todas las escenas".'); }
+  return true;
+}
+$('#aBuild').onclick = () => buildAd();
+$('#aAuto').onclick = async () => {
+  const say = m => $('#aSt').textContent = m, b = $('#aAuto'); b.disabled = true;
+  try {
+    const ok = await buildAd(); if (!ok){ b.disabled = false; return; }
+    say('Generando las escenas con IA… (no cierres la app)');
+    await $('#genAll').onclick();
+    say('Exportando el video final…'); await run(true);
+    say('¡Listo! Toca "Descargar video" junto a la pantalla.');
+  } catch(e){ say('Algo falló: ' + e.message); }
+  b.disabled = false;
 };
 
 loadPreset('rep');
