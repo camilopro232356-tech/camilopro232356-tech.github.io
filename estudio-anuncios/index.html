@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kreativa Ads Studio</title>
+<script type="importmap">{"imports":{"onnxruntime-web/wasm":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.wasm.min.js"}}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#111214">
 <link rel="icon" href="icon-192.png">
@@ -59,6 +60,21 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 </header>
 <main>
 <section>
+  <div class="card" style="border-color:#f0423a55">
+    <h2>✨ Asistente: anuncio de cualquier producto, con voz en español</h2>
+    <small>Escribe los datos, sube la foto del producto y la app arma las escenas, los subtítulos y la voz. Gratis, sin claves.</small>
+    <div class="grid2">
+      <div><label for="aProd">Producto</label><input id="aProd" placeholder="Ej: Samsung Galaxy A55 de 256 GB"></div>
+      <div><label for="aPrice">Precio (opcional)</label><input id="aPrice" placeholder="Ej: 1.299.000 pesos"></div>
+      <div><label for="aF1">Característica 1</label><input id="aF1" placeholder="Ej: cámara de 50 megapíxeles"></div>
+      <div><label for="aF2">Característica 2</label><input id="aF2" placeholder="Ej: batería para todo el día"></div>
+      <div><label for="aF3">Característica 3</label><input id="aF3" placeholder="Ej: pantalla AMOLED de 6,6 pulgadas"></div>
+      <div><label for="aExtra">Garantía u oferta</label><input id="aExtra" value="Original y con garantía"></div>
+    </div>
+    <label for="aPhoto">Foto del producto</label><input type="file" id="aPhoto" accept="image/*">
+    <div class="row" style="margin-top:10px"><button id="aBuild" class="pri">Crear anuncio con voz</button><span id="aSt" class="mute"></span></div>
+  </div>
+
   <div class="card">
     <h2>1. Marca</h2>
     <div class="grid2">
@@ -93,6 +109,19 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
       <div><label for="voiceF">Voz (archivo de audio)</label><input type="file" id="voiceF" accept="audio/*,video/*"></div>
       <div><label for="musicF">Música de fondo</label><input type="file" id="musicF" accept="audio/*"></div>
     </div>
+    <div class="grid2" style="margin-top:6px">
+      <div><label for="vVoice">Voz en español (gratis, sin internet después de la primera vez)</label><select id="vVoice">
+        <option value="es_MX-claude-high|0">Hombre · México (alta calidad)</option>
+        <option value="es_ES-sharvard-medium|1">Mujer · España</option>
+        <option value="es_MX-ald-medium|0">Hombre 2 · México</option>
+        <option value="es_ES-davefx-medium|0">Hombre · España</option>
+        <option value="es_ES-sharvard-medium|0">Hombre 2 · España</option>
+        <option value="es_ES-carlfm-x_low|0">Hombre · liviano (descarga rápida)</option>
+      </select></div>
+      <div><label for="vSpeed">Velocidad de la voz</label><select id="vSpeed"><option value="1">Normal</option><option value="0.9">Un poco rápida</option><option value="0.8">Rápida (estilo TikTok)</option><option value="1.1">Pausada</option></select></div>
+    </div>
+    <div class="row" style="margin-top:8px"><button id="vGen" class="ok">Crear voz de todas las escenas</button><span id="vSt" class="mute"></span></div>
+    <small>La voz lee el subtítulo de cada escena y ajusta los tiempos. La primera vez descarga la voz (de 30 a 120 MB): usa WiFi.</small>
     <div class="row" style="margin-top:8px"><button id="rec" class="ghost">● Grabar voz con el micrófono</button><span id="recSt" class="mute"></span></div>
     <div class="grid2">
       <div><label for="vv">Volumen de la voz</label><input type="range" id="vv" min="0" max="2" step=".05" value="1.2"></div>
@@ -197,7 +226,7 @@ function renderList(){
       <div><label>Etiqueta arriba (Enter = 2 líneas)</label><textarea data-f="tag" style="min-height:44px">${esc(s.tag)}</textarea></div>
       <div><label>Color de la raya</label><select data-f="tagColor"><option value="yellow" ${s.tagColor==='yellow'?'selected':''}>Amarilla</option><option value="blue" ${s.tagColor==='blue'?'selected':''}>Azul</option></select></div>
       <div><label>Duración (segundos)</label><input type="number" data-f="dur" min="1" max="15" step=".1" value="${s.dur}"></div>
-      <div><label>Movimiento de la foto</label><select data-f="move"><option value="in" ${s.move==='in'?'selected':''}>Acercar</option><option value="out" ${s.move==='out'?'selected':''}>Alejar</option><option value="pan" ${s.move==='pan'?'selected':''}>Deslizar</option></select></div>
+      <div><label>Movimiento de la foto</label><select data-f="move"><option value="in" ${s.move==='in'?'selected':''}>Acercar</option><option value="out" ${s.move==='out'?'selected':''}>Alejar</option><option value="pan" ${s.move==='pan'?'selected':''}>Deslizar</option><option value="studio" ${s.move==='studio'?'selected':''}>Estudio (producto flotando)</option></select></div>
     </div>
     <div class="row" style="margin-top:6px">
       <label style="margin:0"><input type="checkbox" data-f="logo" style="width:auto" ${s.logo?'checked':''}> Logo</label>
@@ -353,6 +382,14 @@ function drawFrame(si, t){
     if (s.kind === 'video') cover(cx, s.media, W, H, 1.02 + .04*z, .5, .5);
     else if (s.move === 'out') cover(cx, s.media, W, H, 1.18 - .14*z, .5, .5);
     else if (s.move === 'pan') cover(cx, s.media, W, H, 1.15, .2 + .6*z, .5);
+    else if (s.move === 'studio'){
+      cx.save(); cx.filter = 'blur(40px) brightness(.42)'; cover(cx, s.media, W, H, 1.25, .5, .5); cx.restore();
+      const mw = s.media.videoWidth || s.media.naturalWidth, mh = s.media.videoHeight || s.media.naturalHeight;
+      const k = Math.min(W*.8/mw, H*.56/mh) * (1 + .07*z), dw = mw*k, dh = mh*k, x = (W-dw)/2, y = H*.44 - dh/2 + Math.sin(t*1.6)*10;
+      cx.save(); cx.shadowColor = 'rgba(0,0,0,.65)'; cx.shadowBlur = 70; cx.shadowOffsetY = 35; rrect(x, y, dw, dh, 28); cx.fillStyle = '#000'; cx.fill(); cx.restore();
+      cx.save(); rrect(x, y, dw, dh, 28); cx.clip(); cx.drawImage(s.media, x, y, dw, dh);
+      const sw = ((t*.6) % 1.6) * (W + 600) - 300; const g = cx.createLinearGradient(sw, 0, sw + 220, 0); g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(.5,'rgba(255,255,255,.22)'); g.addColorStop(1,'rgba(255,255,255,0)'); cx.fillStyle = g; cx.fillRect(x, y, dw, dh); cx.restore();
+    }
     else cover(cx, s.media, W, H, 1.04 + .14*z, .5, .45);
   } else if (s){
     cx.fillStyle = '#1b1c20'; cx.fillRect(0, 0, W, H); cx.fillStyle = '#555'; cx.font = '600 44px Montserrat'; cx.textAlign = 'center'; cx.fillText('Sube una toma para la escena ' + (si+1), W/2, H/2); cx.textAlign = 'left';
@@ -395,7 +432,9 @@ async function run(record){
   const els = [];
   const addAudio = (blob, vol) => { if (!blob) return null; const a = new Audio(URL.createObjectURL(blob)); const src = ac.createMediaElementSource(a); const gn = ac.createGain(); gn.gain.value = vol; src.connect(gn).connect(out); if (record) gn.connect(ac.destination); els.push(a); return a; };
   const ml = $('#musicLib').value; const mBlob = ml === 'none' ? null : (ml === 'tpl' ? musicBlob : await (await fetch(MUSIC[ml])).blob());
-  const voice = addAudio(voiceBlob, +$('#vv').value), music = addAudio(mBlob, +$('#mv').value);
+  const perScene = scenes.some(s => s.vblob);
+  const voice = perScene ? null : addAudio(voiceBlob, +$('#vv').value), music = addAudio(mBlob, +$('#mv').value);
+  if (perScene) scenes.forEach(s => { s._va = s.vblob ? addAudio(s.vblob, +$('#vv').value) : null; });
   if (music){ music.loop = true; if (ml !== 'tpl'){ const T = scenes.reduce((a, s) => a + s.dur, 0); setTimeout(() => { try{ const g0 = +$('#mv').value; let k = 0; const iv = setInterval(() => { k++; music.volume = Math.max(0, 1 - k/15); if (k >= 15) clearInterval(iv); }, 100); }catch(e){} }, Math.max(0, (T - 1.6) * 1000)); } }
   const useClip = $('#clipAudio').checked;
   for (const s of scenes) if (s.kind === 'video'){ s.media.muted = !useClip; if (useClip && !s._src){ try{ s._src = ac.createMediaElementSource(s.media); const g = ac.createGain(); g.gain.value = +$('#cvol').value; s._src.connect(g).connect(out); if (record) g.connect(ac.destination); }catch(e){} } }
@@ -413,7 +452,7 @@ async function run(record){
       const t = (performance.now() - t0) / 1000;
       if (t >= total){ done(); return; }
       let acc = 0, si = 0; while (si < scenes.length - 1 && t >= acc + scenes[si].dur){ acc += scenes[si].dur; si++; }
-      if (si !== curSi){ const s = scenes[si]; if (s.kind === 'video'){ s.media.currentTime = 0; s.media.play().catch(()=>{}); } if (curSi >= 0 && scenes[curSi].kind === 'video') scenes[curSi].media.pause(); curSi = si; }
+      if (si !== curSi){ const s = scenes[si]; if (s._va){ s._va.currentTime = 0; setTimeout(() => s._va.play().catch(()=>{}), 100); } if (s.kind === 'video'){ s.media.currentTime = 0; s.media.play().catch(()=>{}); } if (curSi >= 0 && scenes[curSi].kind === 'video') scenes[curSi].media.pause(); curSi = si; }
       drawFrame(si, t - acc); $('#prog').style.width = (100 * t / total) + '%';
       requestAnimationFrame(tick);
     };
@@ -491,6 +530,55 @@ $('#charF').onchange = async e => {
 };
 $('#logoF').onchange = async e => { const f = e.target.files[0]; if (!f){ LOGO_IMG = null; return; } const im = new Image(); im.src = await toDataURL(f); await im.decode().catch(()=>{}); LOGO_IMG = im; drawStill(); };
 ['capStyle','trans','grain'].forEach(id => $('#'+id).addEventListener('change', drawStill));
+// ---------- voz en español gratis (Piper en el navegador) ----------
+let TTS = null, TTSkey = '';
+async function getTTS(say){
+  const [voice, spk] = $('#vVoice').value.split('|');
+  globalThis.__PIPER_SPEAKER = +spk; globalThis.__PIPER_SPEED = +$('#vSpeed').value;
+  if (!TTS || TTSkey !== voice){
+    const m = await import('./tts/piper-tts-web.js');
+    m.TtsSession._instance = null;
+    TTS = await m.TtsSession.create({ voiceId: voice, progress: p => { if (p.total) say(`Descargando la voz… ${Math.round(100 * p.loaded / p.total)}%`); } });
+    TTSkey = voice;
+  }
+  return TTS;
+}
+const blobDur = b => new Promise(r => { const a = new Audio(URL.createObjectURL(b)); a.onloadedmetadata = () => r(isFinite(a.duration) ? a.duration : 2); a.onerror = () => r(2); });
+const speakable = t => t.replace(/\$\s?/g, '').replace(/(\d)\.(\d{3})/g, '$1$2').replace(/\bGB\b/g, 'gigas').replace(/\bMP\b/g, 'megapíxeles').replace(/\bmAh\b/gi, 'miliamperios').replace(/\bHz\b/g, 'hercios').replace(/\bIA\b/g, 'inteligencia artificial');
+async function genVoices(say){
+  const tts = await getTTS(say);
+  for (let i = 0; i < scenes.length; i++){
+    const s = scenes[i]; if (!s.cap.trim()){ s.vblob = null; continue; }
+    say(`Creando voz… escena ${i + 1} de ${scenes.length}`);
+    s.vblob = await tts.predict(speakable(s.cap)); s.vd = await blobDur(s.vblob); s.dur = Math.max(1.4, +(s.vd + .5).toFixed(2));
+  }
+  voiceBlob = null; $('#recSt').textContent = 'Voz en español creada ✓'; renderList(); drawStill();
+  say('Voz lista ✓ Dale Vista previa o Exportar video.');
+}
+$('#vGen').onclick = async () => { const b = $('#vGen'); b.disabled = true; try { await genVoices(m => $('#vSt').textContent = m); } catch(e){ $('#vSt').textContent = 'No se pudo crear la voz: ' + e.message + '. Revisa tu conexión.'; } b.disabled = false; };
+
+const tidy = t => t.trim().replace(/\s+/g, ' ').replace(/[.]+$/, '');
+const cap1 = t => t ? t[0].toUpperCase() + t.slice(1) : t;
+const shortTag = t => tidy(t).toUpperCase().split(' ').slice(0, 3).join(' ');
+$('#aBuild').onclick = async () => {
+  const say = m => $('#aSt').textContent = m;
+  const prod = tidy($('#aProd').value), price = tidy($('#aPrice').value), extra = tidy($('#aExtra').value);
+  const feats = ['#aF1', '#aF2', '#aF3'].map(id => tidy($(id).value)).filter(Boolean);
+  if (!prod){ say('Escribe el nombre del producto.'); return; }
+  const shop = cap1(($('#b1').value + $('#b2').value).toLowerCase());
+  const list = [{ cap: `¡Mira lo que llegó a ${shop}: ${prod}!`, logo: true, move: 'studio', prompt: `Excited young person in a modern cellphone store showing a ${prod} to the camera, vertical 9:16, realistic, handheld` }];
+  feats.forEach((f, i) => list.push({ cap: cap1(f) + '.', tag: shortTag(f), tagColor: i === 0 ? 'blue' : 'yellow', move: 'studio', prompt: `Close-up of a ${prod} showing ${f}, cinematic product shot, soft light, vertical 9:16` }));
+  if (extra) list.push({ cap: cap1(extra) + '.', tag: 'GARANTÍA', move: 'studio', prompt: `Seller hands a ${prod} box to a happy customer in a bright phone store, vertical 9:16, realistic` });
+  list.push({ cap: price ? `Precio especial: ${price}.` : 'Pregunta por nuestro precio especial.', tag: 'PRECIO ESPECIAL', move: 'studio', prompt: `Hands holding a ${prod} in front of a store counter, warm light, vertical 9:16` });
+  list.push({ cap: `Escríbenos al WhatsApp, y te lo llevamos a domicilio.`, badge: true, move: 'in', prompt: `Delivery rider hands a phone box to a smiling customer at the door, vertical 9:16, realistic` });
+  scenes = list.map(o => newScene({ dur: 3, ...o }));
+  const f = $('#aPhoto').files[0];
+  if (f) for (const s of scenes){ const mv = s.move; await setMedia(s, f, false); s.move = mv; }
+  voiceBlob = null; musicBlob = null; if ($('#musicLib').value === 'tpl') $('#musicLib').value = 'energetico';
+  renderList(); drawStill();
+  try { await genVoices(say); } catch(e){ say('Anuncio armado. La voz no se pudo crear (' + e.message + '); revisa tu conexión y toca "Crear voz de todas las escenas".'); }
+};
+
 loadPreset('rep');
 }
 </script>
