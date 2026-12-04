@@ -1,0 +1,58 @@
+name: APK Estudio de Anuncios
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/apk-estudio.yml'
+      - 'estudio-anuncios/android/twa-manifest.json'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Instalar Bubblewrap
+        run: npm i -g @bubblewrap/cli@1
+      - name: Construir APK
+        env:
+          BUBBLEWRAP_KEYSTORE_PASSWORD: estudio2026
+          BUBBLEWRAP_KEY_PASSWORD: estudio2026
+        run: |
+          set -o pipefail
+          mkdir -p ~/.bubblewrap
+          echo "{\"jdkPath\":\"$JAVA_HOME\",\"androidSdkPath\":\"$ANDROID_SDK_ROOT\"}" > ~/.bubblewrap/config.json
+          KS=estudio-anuncios/android/estudio.keystore
+          if [ ! -f "$KS" ]; then
+            keytool -genkeypair -v -keystore "$KS" -alias estudio -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass estudio2026 -keypass estudio2026 -dname "CN=Estudio de Anuncios, O=Juan Camilo Giraldo, C=CO"
+          fi
+          mkdir -p /tmp/twa && cp estudio-anuncios/android/twa-manifest.json /tmp/twa/ && cp "$KS" /tmp/twa/estudio.keystore
+          cd /tmp/twa
+          (yes "" | bubblewrap update --skipVersionUpgrade 2>&1 | tee /tmp/build.log) || true
+          yes "" | bubblewrap build --skipPwaValidation 2>&1 | tee -a /tmp/build.log
+          ls -la /tmp/twa
+      - name: Publicar APK y assetlinks
+        run: |
+          set -e
+          cp /tmp/twa/app-release-signed.apk estudio-anuncios/EstudioDeAnuncios.apk
+          FP=$(keytool -list -v -keystore estudio-anuncios/android/estudio.keystore -alias estudio -storepass estudio2026 | grep 'SHA256:' | head -1 | awk '{print $2}')
+          jq --arg fp "$FP" '[.[] | select(.target.package_name != "io.github.camilopro.estudioanuncios")] + [{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"io.github.camilopro.estudioanuncios","sha256_cert_fingerprints":[$fp]}}]' .well-known/assetlinks.json > /tmp/al.json
+          mv /tmp/al.json .well-known/assetlinks.json
+          cp /tmp/build.log estudio-anuncios/android/build-log.txt
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add estudio-anuncios/EstudioDeAnuncios.apk estudio-anuncios/android .well-known/assetlinks.json
+          git commit -m "APK Estudio de Anuncios generado" && git push
+      - name: Guardar registro si falla
+        if: failure()
+        run: |
+          cp /tmp/build.log estudio-anuncios/android/build-log.txt || echo "sin log" > estudio-anuncios/android/build-log.txt
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add estudio-anuncios/android/build-log.txt && git commit -m "Registro de error APK" && git push
