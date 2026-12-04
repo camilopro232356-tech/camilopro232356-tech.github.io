@@ -4,7 +4,6 @@
 |  '--' '  ''  | `-' | `-' |  \   --|   .'.   |  |  \ '-'  | '-' '
 `------' `----' `---' `---'`--'`----'--'   '--`--'   `--`--|  |-'
                                                            `--'    
-[7mtwa-manifest[0m [33mWARNING minSdkVersion 21 is lower than the minimum supported version (24); increasing to 24.[0m
 Generating Android Project.
 
 Project updated successfully.
@@ -15,8 +14,8 @@ Build it by running bubblewrap build
 |  '--' '  ''  | `-' | `-' |  \   --|   .'.   |  |  \ '-'  | '-' '
 `------' `----' `---' `---'`--'`----'--'   '--`--'   `--`--|  |-'
                                                            `--'    
+Using passwords set in the BUBBLEWRAP_KEYSTORE_PASSWORD and BUBBLEWRAP_KEY_PASSWORD environmental variables.
 
-
-[7mcli[0m [31mERROR The provided androidSdk isn't correct.[0m
-
-
+Building the Android App...
+	- Generated Android APK at ./app-release-signed.apk
+	- Generated Android App Bundle at ./app-release-bundle.aab
