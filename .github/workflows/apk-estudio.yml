@@ -28,6 +28,8 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p ~/.bubblewrap
+          [ -e "$ANDROID_SDK_ROOT/tools" ] || sudo ln -s "$ANDROID_SDK_ROOT/cmdline-tools/latest" "$ANDROID_SDK_ROOT/tools"
+          ls "$ANDROID_SDK_ROOT" "$ANDROID_SDK_ROOT/tools/bin" | head -40
           echo "{\"jdkPath\":\"$JAVA_HOME\",\"androidSdkPath\":\"$ANDROID_SDK_ROOT\"}" > ~/.bubblewrap/config.json
           KS=estudio-anuncios/android/estudio.keystore
           if [ ! -f "$KS" ]; then
