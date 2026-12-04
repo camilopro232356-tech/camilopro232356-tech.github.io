@@ -55,7 +55,7 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 <header>
   <div><h1>Kreativa <span style="color:var(--red)">Ads</span> Studio <span style="font:800 12px Montserrat;background:linear-gradient(90deg,#ffcc00,#ff8a00);color:#111;border-radius:20px;padding:4px 10px;vertical-align:middle">PREMIUM ACTIVO ✓</span></h1><small>Anuncios verticales para TikTok con IA (Kling), voz, música, subtítulos y WhatsApp</small></div>
   <div class="row">
-    <select id="preset" aria-label="Plantilla"><option value="">Cargar plantilla…</option><option value="rep">Reparaciones a domicilio (listo)</option><option value="s22">Galaxy S22 Ultra (listo)</option><option value="zte">ZTE Blade A35e (listo)</option></select>
+    <select id="preset" aria-label="Plantilla"><option value="">Cargar plantilla…</option><option value="rep">Reparaciones a domicilio · igual al video del cliente (con guion de grabación)</option><option value="s22">Galaxy S22 Ultra (listo)</option><option value="zte">ZTE Blade A35e (listo)</option></select>
   </div>
 </header>
 <main>
@@ -222,13 +222,13 @@ const PRESETS = {
     {cap:'Y te lo llevan a domicilio.', badge:true, dur:1.8, prompt:'Delivery man hands a phone box to a smiling customer at the door, vertical 9:16'},
     {cap:'Escríbele ya a Tecnocenter.', badge:true, dur:3, prompt:'Happy customer holding a mint green phone, smiling at the camera, vertical 9:16'}],
   rep: [
-    {cap:'En serio, justo ahora mi celular dejó de cargar.', logo:true, prompt:'Young Colombian woman in a white t-shirt at home, frustrated, plugs a charger into her phone that will not charge and talks to the camera, natural light, vertical 9:16, realistic, handheld'},
-    {cap:'Cuando más lo necesitaba.', tag:'REPARACIONES\nACCESORIOS', tagColor:'blue', prompt:'Technician at a phone repair bench with a microscope and precision tools, modern lab lighting, vertical 9:16, realistic'},
-    {cap:'Escribí a Tecnocenter y vinieron a la casa.', tag:'PANTALLAS', prompt:'Phone technician in grey uniform arrives at a modern home carrying a tool case, woman opens the door smiling, vertical 9:16, realistic'},
-    {cap:'Lo revisaron, y así quedó funcionando.', tag:'BATERÍAS', prompt:'Close-up of technician hands replacing a smartphone battery with precision tools on a mat, vertical 9:16, realistic'},
-    {cap:'Pantallas, baterías, cargadores y más.', tag:'CARGADORES', prompt:'Display of phone chargers, cables and cases on a store shelf, slow camera move, vertical 9:16'},
-    {cap:'De 2 a 6, y también a domicilio.', badge:true, prompt:'Smartphone on a wooden table plugged in, the screen shows a green charging ring, cozy home, vertical 9:16'},
-    {cap:'Escríbele a Tecnocenter.', badge:true, prompt:'Happy woman holding her repaired phone, smiling at the camera in her living room, warm light, vertical 9:16, realistic'}]
+    {guide:"Persona en su casa (luz de ventana) conecta el cargador, mira el celular preocupada y habla a la cámara. Celular vertical a la altura del pecho. 3 segundos.", cap:'En serio, justo ahora mi celular dejó de cargar.', logo:true, prompt:'Young Colombian woman in a white t-shirt at home, frustrated, plugs a charger into her phone that will not charge and talks to the camera, natural light, vertical 9:16, realistic, handheld'},
+    {guide:"Muy cerca: la pantalla del celular sin carga o la cara de frustración de la persona. 2 segundos.", cap:'Cuando más lo necesitaba.', tag:'REPARACIONES\nACCESORIOS', tagColor:'blue', prompt:'Technician at a phone repair bench with a microscope and precision tools, modern lab lighting, vertical 9:16, realistic'},
+    {guide:"Desde adentro de la casa: el técnico de Tecnocenter llega a la puerta con su maletín y saluda. 3 segundos.", cap:'Escribí a Tecnocenter y vinieron a la casa.', tag:'PANTALLAS', prompt:'Phone technician in grey uniform arrives at a modern home carrying a tool case, woman opens the door smiling, vertical 9:16, realistic'},
+    {guide:"Muy cerca, sobre una mesa: las manos del técnico abren el celular con herramientas; al final el celular prende. 3 segundos.", cap:'Lo revisaron, y así quedó funcionando.', tag:'BATERÍAS', prompt:'Close-up of technician hands replacing a smartphone battery with precision tools on a mat, vertical 9:16, realistic'},
+    {guide:"En la tienda: mueve el celular despacio de lado a lado por la vitrina de pantallas, baterías y cargadores. 3 segundos.", cap:'Pantallas, baterías, cargadores y más.', tag:'CARGADORES', prompt:'Display of phone chargers, cables and cases on a store shelf, slow camera move, vertical 9:16'},
+    {guide:"El celular conectado mostrando que carga, o el domiciliario entregando el celular en la puerta. 3 segundos.", cap:'De 2 a 6, y también a domicilio.', badge:true, prompt:'Smartphone on a wooden table plugged in, the screen shows a green charging ring, cozy home, vertical 9:16'},
+    {guide:"La persona sonríe con su celular funcionando y mira a la cámara. 3 segundos.", cap:'Escríbele a Tecnocenter.', badge:true, prompt:'Happy woman holding her repaired phone, smiling at the camera in her living room, warm light, vertical 9:16, realistic'}]
 };
 
 // ---------- scene list UI ----------
@@ -240,7 +240,10 @@ function renderList(){
       <div style="flex:1">
         <div class="row" style="justify-content:space-between"><b>Escena ${i+1}</b>
           <span class="row"><button class="ghost" data-a="up" aria-label="Subir">↑</button><button class="ghost" data-a="down" aria-label="Bajar">↓</button><button class="ghost" data-a="del" aria-label="Borrar">✕</button></span></div>
-        <label>Toma (video o foto)</label><input type="file" data-f="media" accept="video/*,image/*">
+        ${s.guide ? `<div style="background:#ffcc0018;border:1px solid #ffcc0066;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:13px">🎥 <b>Qué grabar:</b> ${esc(s.guide)}</div>` : ''}
+        <label>Toma (video o foto)</label>
+        <div class="row"><label class="btn ok" style="margin:0;color:#fff;cursor:pointer">📷 Grabar con la cámara<input type="file" data-f="media" accept="video/*" capture="environment" style="display:none"></label></div>
+        <input type="file" data-f="media" accept="video/*,image/*" style="margin-top:6px">
       </div>
     </div>
     <label>Lo que dice (subtítulo)</label><textarea data-f="cap">${esc(s.cap)}</textarea>
@@ -311,7 +314,7 @@ async function setMedia(s, blob, isVideo){
     const v = document.createElement('video'); v.src = s.url; v.muted = true; v.playsInline = true; v.preload = 'auto';
     await new Promise(r => { v.onloadeddata = r; v.onerror = r; });
     s.media = v; s.thumb = snap(v);
-    if (v.duration && isFinite(v.duration)) s.dur = Math.min(s.dur, Math.max(1, +v.duration.toFixed(1)));
+    if (v.duration && isFinite(v.duration) && !s.vd) s.dur = Math.min(s.dur, Math.max(1, +v.duration.toFixed(1)));
   } else {
     const im = new Image(); im.src = s.url; await im.decode().catch(()=>{}); s.media = im; s.thumb = s.url;
   }
