@@ -21,8 +21,8 @@
   "path": "./estudio.keystore",
   "alias": "estudio"
  },
- "appVersionName": "6.0.0",
- "appVersionCode": 6,
+ "appVersionName": "7.0.0",
+ "appVersionCode": 7,
  "shortcuts": [],
  "generatorApp": "bubblewrap-cli",
  "webManifestUrl": "https://camilopro232356-tech.github.io/estudio-anuncios/manifest.webmanifest",
@@ -42,5 +42,5 @@
  "protocolHandlers": [],
  "fileHandlers": [],
  "serviceAccountJsonFile": "",
- "appVersion": "6.0.0"
+ "appVersion": "7.0.0"
 }
